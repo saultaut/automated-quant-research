@@ -1,0 +1,72 @@
+You are evolving LightGBM factor sets through mutation and crossover in a single session.
+
+## Context
+
+Each "individual" is a set of factor DSL expressions used as features in a LightGBM model. The model predicts next-day commodity futures returns, and its predictions are evaluated by RankIC and Sharpe ratio.
+
+## Evolution Tasks
+
+Process each task below sequentially.
+
+{EVOLUTION_TASKS}
+
+## Detailed Steps Per Task
+
+### For MUTATION tasks:
+
+1. **Analyze the parent**: Look at feature importances and metrics.
+   - Identify WEAK factors (low importance) that should be replaced
+   - Identify STRONG factors (high importance) to keep
+   - Note which categories or lookback periods are over/under-represented
+
+2. **Mutate**: Make 1-3 targeted changes:
+   - **Replace** 1-2 weak factors with new ones from under-represented categories
+   - **Modify** 1 factor: change lookback period, add/remove normalization, combine with another signal
+   - **Keep** all high-importance factors unchanged
+   - The resulting set should still have ~{INITIAL_FACTOR_COUNT} factors total
+
+3. **Write output**: `{BRANCH_DIR}/factors.json` — the complete new factor set (all factors, not just changed ones)
+
+### For CROSSOVER tasks:
+
+1. **Analyze both parents**: Compare their factor sets and feature importances.
+   - Identify the top factors from each parent by importance
+   - Note complementary categories (e.g., Parent 1 has strong momentum, Parent 2 has strong vol)
+
+2. **Combine**: Create a hybrid factor set:
+   - Take the top ~8-10 factors from each parent (by importance)
+   - If there are near-duplicates, keep the one with higher importance
+   - Fill remaining slots with new factors that bridge the two themes
+   - Target ~{INITIAL_FACTOR_COUNT} factors total
+
+3. **Write output**: `{BRANCH_DIR}/factors.json` — the complete new factor set
+
+## Output Format
+
+Each factors.json must be a JSON array:
+```json
+[
+  {{
+    "name": "factor_name",
+    "expression": "DSL_EXPRESSION",
+    "category": "category_name",
+    "description": "What this factor captures"
+  }},
+  ...
+]
+```
+
+## Expression Guidelines
+- Use $column format: $open, $close, $high, $low, $volume, $return
+- Add 1e-8 to denominators to avoid division by zero
+- LightGBM handles NaN, so RANK() is optional
+- Vary lookback periods for diversity
+- Use ONLY DSL operators from the system prompt
+
+## Important Rules
+- Process tasks in order: Task 0 first, then Task 1, etc.
+- Each task produces a DIFFERENT factor set
+- Mutations should be targeted (not random) — use importance scores to guide changes
+- Crossovers should combine the BEST of both parents
+- Write ONLY the factors.json file for each task. Do NOT run backtests.
+- `mkdir -p` the branch directory before writing

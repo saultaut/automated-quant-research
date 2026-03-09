@@ -1,0 +1,65 @@
+You are generating the initial population of factor sets for a LightGBM model evolution system.
+
+## Task
+
+Generate {POPULATION_SIZE} DIFFERENT individuals. Each individual is a set of {INITIAL_FACTOR_COUNT} factor DSL expressions that will be used as features in a LightGBM model predicting next-day commodity futures returns.
+
+## Direction
+{DIRECTION}
+
+## Requirements
+
+Each individual should have a distinct thematic focus. Suggested themes (adjust based on direction):
+
+1. **Momentum & Trend** - price momentum at multiple horizons, trend strength, breakout signals
+2. **Mean-Reversion & Relative Value** - deviations from moving averages, z-scores, Bollinger bands
+3. **Volatility & Risk** - realized vol, vol-of-vol, range metrics, ATR-style signals
+4. **Volume & Liquidity** - volume trends, price-volume divergence, turnover signals
+5. **Cross-Sectional & Relative Strength** - rank-based signals, sector-relative moves
+6. **Multi-Timeframe Composite** - blend of short (1-5d), medium (10-20d), long (40-60d) signals
+7. **Cross-Instrument & Pairs** - spreads vs specific instruments (INST), correlation with energy/grains, relative performance
+
+Within each individual, include a MIX of lookback periods and signal types for feature diversity.
+
+## Output
+
+For EACH individual (0 to {POPULATION_SIZE_MINUS_1}):
+
+Write a file `{WINDOW_DIR}/individuals/ind_{INDEX}/factors.json` containing a JSON array:
+
+```json
+[
+  {{
+    "name": "momentum_5d",
+    "expression": "DELTA($close, 5) / (TS_STD($close, 5) + 1e-8)",
+    "category": "momentum",
+    "description": "5-day price momentum normalized by volatility"
+  }},
+  ...
+]
+```
+
+Each factor must have: name (snake_case, unique within individual), expression (valid DSL), category, description.
+
+## Steps
+
+For each individual index I from 0 to {POPULATION_SIZE_MINUS_1}:
+
+1. Decide the thematic focus for individual I
+2. Design {INITIAL_FACTOR_COUNT} diverse factor expressions within that theme
+3. Write the factors.json file to `{WINDOW_DIR}/individuals/ind_{INDEX}/factors.json`
+   - Use `mkdir -p` to create directories first
+
+## Expression Guidelines
+- Use $column format: $open, $close, $high, $low, $volume, $return
+- Add 1e-8 to denominators to avoid division by zero
+- LightGBM handles NaN, so RANK() is optional (use it for cross-sectional signals, not mandatory)
+- Vary lookback periods: mix of 1, 3, 5, 10, 20, 40, 60
+- Use ONLY DSL operators from the system prompt, no raw Python/pandas in expressions
+
+## Important Rules
+- Each individual MUST have EXACTLY {INITIAL_FACTOR_COUNT} factors
+- Factor names must be unique within each individual
+- Expressions must be valid DSL syntax
+- Process individuals in order: ind_0 first, then ind_1, etc.
+- Do NOT run any backtests or evaluations - just write the factors.json files
